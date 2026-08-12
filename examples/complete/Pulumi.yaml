@@ -1,0 +1,100 @@
+name: vpc-complete
+runtime: yaml
+description: |
+  All seven subnet families, dedicated network ACLs, IPv6, and default-resource adoption.
+
+  This is a demonstration of the surface area rather than a recommended configuration —
+  most VPCs need three or four of these families, not all seven.
+
+packages:
+  components: ../..
+
+config:
+  aws:region:
+    value: eu-west-1
+
+resources:
+  vpc:
+    type: components:vpc:Vpc
+    properties:
+      name: complete
+      cidr: 10.0.0.0/16
+      azs: [eu-west-1a, eu-west-1b, eu-west-1c]
+
+      secondaryCidrBlocks: [10.1.0.0/16]
+
+      ipv6:
+        enabled: true
+
+      dhcpOptions:
+        domainName: complete.internal
+        domainNameServers: [AmazonProvidedDNS]
+
+      public:
+        cidrs: [10.0.101.0/24, 10.0.102.0/24, 10.0.103.0/24]
+        mapPublicIpOnLaunch: true
+        ipv6Prefixes: [0, 1, 2]
+        tagsPerAz:
+          eu-west-1a:
+            Zone: primary
+
+      private:
+        cidrs: [10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24]
+        ipv6Prefixes: [3, 4, 5]
+        # A dedicated ACL denies everything it is not told to allow.
+        networkAcl:
+          inboundRules:
+            - ruleNumber: 100
+              action: allow
+              protocol: "-1"
+              cidrBlock: 10.0.0.0/16
+          outboundRules:
+            - ruleNumber: 100
+              action: allow
+              protocol: "-1"
+              cidrBlock: 0.0.0.0/0
+
+      database:
+        cidrs: [10.0.10.0/24, 10.0.11.0/24, 10.0.12.0/24]
+        createRouteTable: true
+        createNatGatewayRoute: true
+
+      redshift:
+        cidrs: [10.0.20.0/24, 10.0.21.0/24, 10.0.22.0/24]
+        createRouteTable: true
+
+      elasticache:
+        cidrs: [10.0.30.0/24, 10.0.31.0/24, 10.0.32.0/24]
+
+      # Fully isolated: no NAT route, ever. The usual case is Lambda-in-VPC.
+      intra:
+        cidrs: [10.0.40.0/24, 10.0.41.0/24, 10.0.42.0/24]
+
+      natGateway:
+        strategy: OnePerAz
+
+      # AWS creates these with every VPC and they are permissive by default. Adopting
+      # them with no rules revokes those defaults.
+      defaults:
+        securityGroup:
+          manage: true
+        networkAcl:
+          manage: true
+        routeTable:
+          manage: true
+
+      tags:
+        Environment: example
+        ManagedBy: pulumi
+
+outputs:
+  vpcId: ${vpc.vpcId}
+  ipv6CidrBlock: ${vpc.ipv6CidrBlock}
+  publicSubnetIds: ${vpc.publicSubnetIds}
+  privateSubnetIds: ${vpc.privateSubnetIds}
+  databaseSubnetGroupName: ${vpc.databaseSubnetGroupName}
+  redshiftSubnetGroupName: ${vpc.redshiftSubnetGroupName}
+  elasticacheSubnetGroupName: ${vpc.elasticacheSubnetGroupName}
+  intraSubnetIds: ${vpc.intraSubnetIds}
+  natGatewayIds: ${vpc.natGatewayIds}
+  egressOnlyInternetGatewayId: ${vpc.egressOnlyInternetGatewayId}

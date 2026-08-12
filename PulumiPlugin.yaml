@@ -1,0 +1,2 @@
+runtime: go
+requiredPulumiVersion: ">=3.200.0"

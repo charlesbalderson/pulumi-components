@@ -1,0 +1,54 @@
+name: release
+
+on:
+  push:
+    tags:
+      # Pulumi resolves source-based packages by semver git tag, so only vX.Y.Z tags are
+      # meaningful. Branches and non-semver tags cannot be installed.
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: verify the tag builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - run: go build ./...
+      - run: go test ./... -race
+
+      - uses: pulumi/actions@v6
+
+      # The schema is the package's public contract. If it cannot be generated, consumers
+      # cannot install this tag at all, so fail the release rather than publish it.
+      - name: generate the schema
+        run: pulumi package get-schema . > schema.json
+
+      - name: check the version matches the tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          schema_version=$(python3 -c "import json;print(json.load(open('schema.json'))['version'])")
+          if [ "$tag" != "$schema_version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match the schema version $schema_version"
+            echo "update the 'version' variable in main.go before tagging"
+            exit 1
+          fi
+
+      - name: create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            schema.json

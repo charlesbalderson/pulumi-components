@@ -1,0 +1,41 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+    - revive
+    - bodyclose
+    - errorlint
+    - unconvert
+    - nakedret
+
+  settings:
+    revive:
+      rules:
+        - name: exported
+          # The generated SDKs surface these doc comments to consumers in every language,
+          # so exported symbols must be documented.
+          severity: warning
+        - name: error-strings
+        - name: context-as-argument
+        - name: indent-error-flow
+
+    misspell:
+      locale: UK
+
+  exclusions:
+    rules:
+      # Test files legitimately build large table-driven fixtures and ignore errors from
+      # helpers that already call t.Fatal.
+      - path: _test\.go
+        linters:
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt

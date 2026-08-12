@@ -1,0 +1,40 @@
+name: vpc-simple
+runtime: yaml
+description: The smallest useful VPC — public and private subnets with per-AZ NAT egress.
+
+packages:
+  components: ../..
+
+config:
+  aws:region:
+    value: eu-west-1
+
+resources:
+  vpc:
+    type: components:vpc:Vpc
+    properties:
+      name: simple
+      cidr: 10.0.0.0/16
+      azs: [eu-west-1a, eu-west-1b, eu-west-1c]
+
+      public:
+        cidrs: [10.0.101.0/24, 10.0.102.0/24, 10.0.103.0/24]
+        mapPublicIpOnLaunch: true
+
+      private:
+        cidrs: [10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24]
+
+      # One gateway per zone: no single-AZ failure domain, no cross-AZ data charges.
+      # Costs roughly 3x a single gateway.
+      natGateway:
+        strategy: OnePerAz
+
+      tags:
+        Environment: example
+        ManagedBy: pulumi
+
+outputs:
+  vpcId: ${vpc.vpcId}
+  publicSubnetIds: ${vpc.publicSubnetIds}
+  privateSubnetIds: ${vpc.privateSubnetIds}
+  natPublicIps: ${vpc.natPublicIps}

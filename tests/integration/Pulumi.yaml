@@ -1,0 +1,119 @@
+name: vpc-integration
+runtime: yaml
+description: |
+  Exercises the Vpc component through the real `pulumi package add` install path, from a
+  language other than Go, so that schema and cross-language serialisation regressions are
+  caught.
+
+  Run with `make integration-test`. Preview only — stub credentials, nothing applied.
+
+packages:
+  components: ../..
+
+resources:
+  # A conventional three-AZ VPC with one NAT gateway per zone.
+  zonal:
+    type: components:vpc:Vpc
+    properties:
+      name: integration-zonal
+      cidr: 10.0.0.0/16
+      azs: [eu-west-1a, eu-west-1b, eu-west-1c]
+      public:
+        cidrs: [10.0.101.0/24, 10.0.102.0/24, 10.0.103.0/24]
+        mapPublicIpOnLaunch: true
+      private:
+        cidrs: [10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24]
+      natGateway:
+        strategy: OnePerAz
+      tags:
+        Environment: integration
+
+  # A regional NAT gateway with NO public subnets — the capability the upstream Terraform
+  # module does not have.
+  regional:
+    type: components:vpc:Vpc
+    properties:
+      name: integration-regional
+      cidr: 10.1.0.0/16
+      azs: [eu-west-1a, eu-west-1b, eu-west-1c]
+      private:
+        cidrs: [10.1.1.0/24, 10.1.2.0/24, 10.1.3.0/24]
+      natGateway:
+        strategy: Regional
+
+  # A private-only VPC with no egress, confirming NAT stays off by default.
+  isolated:
+    type: components:vpc:Vpc
+    properties:
+      name: integration-isolated
+      cidr: 10.2.0.0/16
+      azs: [eu-west-1a, eu-west-1b]
+      private:
+        cidrs: [10.2.1.0/24, 10.2.2.0/24]
+
+  # The wider surface: every subnet family, IPv6, ACLs, default-resource adoption, VPN.
+  full:
+    type: components:vpc:Vpc
+    properties:
+      name: integration-full
+      cidr: 10.3.0.0/16
+      azs: [eu-west-1a, eu-west-1b]
+      secondaryCidrBlocks: [10.4.0.0/16]
+      ipv6:
+        enabled: true
+      dhcpOptions:
+        domainName: integration.internal
+      public:
+        cidrs: [10.3.101.0/24, 10.3.102.0/24]
+        ipv6Prefixes: [0, 1]
+      private:
+        cidrs: [10.3.1.0/24, 10.3.2.0/24]
+        ipv6Prefixes: [2, 3]
+        networkAcl:
+          inboundRules:
+            - ruleNumber: 100
+              action: allow
+              protocol: "-1"
+              cidrBlock: 10.3.0.0/16
+          outboundRules:
+            - ruleNumber: 100
+              action: allow
+              protocol: "-1"
+              cidrBlock: 0.0.0.0/0
+      database:
+        cidrs: [10.3.10.0/24, 10.3.11.0/24]
+        createRouteTable: true
+        createNatGatewayRoute: true
+      redshift:
+        cidrs: [10.3.20.0/24, 10.3.21.0/24]
+      elasticache:
+        cidrs: [10.3.30.0/24, 10.3.31.0/24]
+      intra:
+        cidrs: [10.3.40.0/24, 10.3.41.0/24]
+      natGateway:
+        strategy: Single
+      vpnGateway:
+        create: true
+        propagateToPrivateRouteTables: true
+      customerGateways:
+        london:
+          ipAddress: 203.0.113.1
+          bgpAsn: 65001
+      defaults:
+        securityGroup:
+          manage: true
+        networkAcl:
+          manage: true
+        routeTable:
+          manage: true
+
+outputs:
+  zonalNatGatewayIds: ${zonal.natGatewayIds}
+  zonalPrivateRouteTableIds: ${zonal.privateRouteTableIds}
+  regionalNatGatewayIds: ${regional.natGatewayIds}
+  regionalNatRouteTableId: ${regional.regionalNatGatewayRouteTableId}
+  regionalStrategy: ${regional.natGatewayStrategy}
+  isolatedNatGatewayIds: ${isolated.natGatewayIds}
+  fullDatabaseSubnetGroupName: ${full.databaseSubnetGroupName}
+  fullIntraSubnetIds: ${full.intraSubnetIds}
+  fullEgressOnlyIgwId: ${full.egressOnlyInternetGatewayId}

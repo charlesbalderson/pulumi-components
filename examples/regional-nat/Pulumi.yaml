@@ -1,0 +1,54 @@
+name: vpc-regional-nat
+runtime: yaml
+description: |
+  Private egress with NO public subnets, using an AWS regional NAT gateway.
+
+  A regional gateway attaches to the VPC rather than a subnet, and AWS expands it across
+  availability zones automatically. This is the configuration the upstream Terraform
+  module cannot express.
+
+packages:
+  components: ../..
+
+config:
+  aws:region:
+    value: eu-west-1
+
+resources:
+  vpc:
+    type: components:vpc:Vpc
+    properties:
+      name: regional
+      cidr: 10.0.0.0/16
+      azs: [eu-west-1a, eu-west-1b, eu-west-1c]
+
+      # No `public` block at all. The regional gateway still needs an internet gateway —
+      # AWS gives it a managed route table with a default route through one — but it needs
+      # no public subnet to live in.
+      private:
+        cidrs: [10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24]
+
+      intra:
+        cidrs: [10.0.51.0/24, 10.0.52.0/24, 10.0.53.0/24]
+
+      natGateway:
+        strategy: Regional
+
+      tags:
+        Environment: example
+        ManagedBy: pulumi
+
+outputs:
+  vpcId: ${vpc.vpcId}
+  privateSubnetIds: ${vpc.privateSubnetIds}
+
+  # Exactly one entry: a single gateway serves every zone.
+  natGatewayIds: ${vpc.natGatewayIds}
+
+  # The AWS-managed route table. Add routes to it for hybrid egress — for example sending
+  # a specific prefix to a Transit Gateway rather than the internet.
+  regionalNatRouteTableId: ${vpc.regionalNatGatewayRouteTableId}
+
+  # WARNING: in automatic mode this list GROWS over the 15-60 minutes AWS takes to expand
+  # into each zone. Do not use it for partner IP allowlists — use manual mode for that.
+  natPublicIps: ${vpc.natPublicIps}

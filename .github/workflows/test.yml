@@ -1,0 +1,72 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # pulumi-go-provider and pulumi/sdk both declare go 1.25.11 in their go.mod,
+          # and consumers need at least this to build the plugin locally.
+          go-version-file: go.mod
+          cache: true
+
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./... -race -coverprofile=coverage.out
+
+      - name: check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "these files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+
+  integration:
+    name: integration preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pulumi/actions@v6
+
+      # Exercises the real `pulumi package add` install path from a YAML consumer, which
+      # is the only check that covers schema generation and cross-language serialisation.
+      # Preview only, against stub credentials — nothing is applied and no AWS account is
+      # involved.
+      - name: preview the integration program
+        run: make integration-test
+        env:
+          PULUMI_CONFIG_PASSPHRASE: integration
+          PULUMI_BACKEND_URL: file://~
