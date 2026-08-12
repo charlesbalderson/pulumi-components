@@ -49,6 +49,7 @@ type PublicSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the public subnet inputs and their defaults.
 func (s *PublicSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet. May be shorter than "+
@@ -92,6 +93,7 @@ type PrivateSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the private subnet inputs and their defaults.
 func (s *PrivateSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet. May be shorter than "+
@@ -148,6 +150,7 @@ type DatabaseSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the database subnet inputs and their defaults.
 func (s *DatabaseSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet.")
@@ -206,6 +209,7 @@ type RedshiftSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the Redshift subnet inputs and their defaults.
 func (s *RedshiftSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet.")
@@ -258,6 +262,7 @@ type ElasticacheSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the ElastiCache subnet inputs and their defaults.
 func (s *ElasticacheSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet.")
@@ -309,6 +314,7 @@ type IntraSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the intra subnet inputs and their defaults.
 func (s *IntraSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks, one per availability zone.")
 	a.Describe(&s.Names, "Overrides the generated Name tag per subnet.")
@@ -361,6 +367,7 @@ type OutpostSubnetSpec struct {
 	EnableDns64 *bool `pulumi:"enableDns64,optional"`
 }
 
+// Annotate describes the Outpost subnet inputs and their defaults.
 func (s *OutpostSubnetSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Cidrs, "Subnet CIDR blocks. All outpost subnets share a single availability "+
 		"zone, given by outpostAz.")

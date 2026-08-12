@@ -1,0 +1,1545 @@
+{
+  "name": "components",
+  "displayName": "Pulumi AWS Components",
+  "version": "0.1.0",
+  "description": "Reusable Pulumi components for building AWS infrastructure.",
+  "keywords": [
+    "category/network",
+    "kind/component"
+  ],
+  "homepage": "https://github.com/charlesbalderson/pulumi-components",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/charlesbalderson/pulumi-components",
+  "logoUrl": "https://raw.githubusercontent.com/charlesbalderson/pulumi-components/main/assets/logo.svg",
+  "pluginDownloadURL": "github://api.github.com/charlesbalderson/pulumi-components",
+  "publisher": "charlesbalderson",
+  "namespace": "charlesbalderson",
+  "language": {
+    "csharp": {
+      "respectSchemaVersion": true,
+      "rootNamespace": "Charlesbalderson"
+    },
+    "go": {
+      "generateResourceContainerTypes": true,
+      "importBasePath": "github.com/charlesbalderson/pulumi-components/sdk/go/components",
+      "respectSchemaVersion": true
+    },
+    "java": {
+      "basePackage": "io.github.charlesbalderson",
+      "buildFiles": "gradle",
+      "gradleNexusPublishPluginVersion": "2.0.0"
+    },
+    "nodejs": {
+      "packageName": "@charlesbalderson/pulumi-components",
+      "respectSchemaVersion": true
+    },
+    "python": {
+      "packageName": "charlesbalderson_components",
+      "pyproject": {
+        "enabled": true
+      },
+      "respectSchemaVersion": true
+    }
+  },
+  "config": {},
+  "types": {
+    "components:vpc:CustomerGatewaySpec": {
+      "properties": {
+        "bgpAsn": {
+          "type": "integer",
+          "description": "The gateway's ASN.",
+          "default": 65000
+        },
+        "bgpAsnExtended": {
+          "type": "integer",
+          "description": "32-bit ASN, for values above the 16-bit range."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Name for the customer gateway device."
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "Internet-routable address of the customer gateway's outside interface."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the customer gateway."
+        }
+      },
+      "type": "object",
+      "required": [
+        "ipAddress"
+      ]
+    },
+    "components:vpc:DatabaseSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "createInternetGatewayRoute": {
+          "type": "boolean",
+          "description": "Route the database subnets to the internet gateway, making them publicly reachable. Ignored when createNatGatewayRoute is set."
+        },
+        "createNatGatewayRoute": {
+          "type": "boolean",
+          "description": "Route the database subnets through the NAT gateways."
+        },
+        "createRouteTable": {
+          "type": "boolean",
+          "description": "Give the database subnets their own route tables instead of sharing the private ones."
+        },
+        "createSubnetGroup": {
+          "type": "boolean",
+          "description": "Create an RDS DB subnet group. Defaults to true."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the database subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the database route tables."
+        },
+        "subnetGroupName": {
+          "type": "string",
+          "description": "Name for the DB subnet group. Defaults to the VPC name, lowercased."
+        },
+        "subnetGroupTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the DB subnet group."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "db"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the database subnets."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DefaultNetworkAclSpec": {
+      "properties": {
+        "inboundRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:NetworkAclRule"
+          },
+          "description": "Inbound rules for the default network ACL."
+        },
+        "manage": {
+          "type": "boolean",
+          "description": "Adopt the VPC's default network ACL so it can be reconfigured."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name tag for the default network ACL."
+        },
+        "outboundRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:NetworkAclRule"
+          },
+          "description": "Outbound rules for the default network ACL."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the default network ACL."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DefaultResourcesSpec": {
+      "properties": {
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:DefaultNetworkAclSpec",
+          "description": "Adopt the VPC's default network ACL."
+        },
+        "routeTable": {
+          "$ref": "#/types/components:vpc:DefaultRouteTableSpec",
+          "description": "Adopt the VPC's default (main) route table."
+        },
+        "securityGroup": {
+          "$ref": "#/types/components:vpc:DefaultSecurityGroupSpec",
+          "description": "Adopt the VPC's default security group. Adopting it with no rules revokes its permissive defaults, which is usually what you want."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DefaultRouteSpec": {
+      "properties": {
+        "cidrBlock": {
+          "type": "string"
+        },
+        "egressOnlyGatewayId": {
+          "type": "string"
+        },
+        "gatewayId": {
+          "type": "string"
+        },
+        "ipv6CidrBlock": {
+          "type": "string"
+        },
+        "natGatewayId": {
+          "type": "string"
+        },
+        "networkInterfaceId": {
+          "type": "string"
+        },
+        "transitGatewayId": {
+          "type": "string"
+        },
+        "vpcEndpointId": {
+          "type": "string"
+        },
+        "vpcPeeringConnectionId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DefaultRouteTableSpec": {
+      "properties": {
+        "manage": {
+          "type": "boolean",
+          "description": "Adopt the VPC's default (main) route table so it can be reconfigured."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name tag for the default route table."
+        },
+        "propagatingVgws": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Virtual private gateways to propagate routes from."
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:DefaultRouteSpec"
+          },
+          "description": "Routes for the default route table."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the default route table."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DefaultSecurityGroupRule": {
+      "properties": {
+        "cidrBlocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "fromPort": {
+          "type": "integer"
+        },
+        "ipv6CidrBlocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "self": {
+          "type": "boolean"
+        },
+        "toPort": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "protocol",
+        "fromPort",
+        "toPort"
+      ]
+    },
+    "components:vpc:DefaultSecurityGroupSpec": {
+      "properties": {
+        "egress": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:DefaultSecurityGroupRule"
+          },
+          "description": "Egress rules. Leaving this empty revokes all egress."
+        },
+        "ingress": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:DefaultSecurityGroupRule"
+          },
+          "description": "Ingress rules. Leaving this empty revokes all ingress, which is the recommended posture."
+        },
+        "manage": {
+          "type": "boolean",
+          "description": "Adopt the VPC's default security group so it can be reconfigured."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name tag for the default security group."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the default security group."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:DhcpOptionsSpec": {
+      "properties": {
+        "domainName": {
+          "type": "string",
+          "description": "Suffix domain name to use by default when resolving non-FQDNs."
+        },
+        "domainNameServers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "DNS servers. Defaults to AmazonProvidedDNS."
+        },
+        "ipv6AddressPreferredLeaseTime": {
+          "type": "integer",
+          "description": "DHCPv6 lease renewal time in seconds."
+        },
+        "netbiosNameServers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NetBIOS name servers."
+        },
+        "netbiosNodeType": {
+          "type": "string",
+          "description": "NetBIOS node type. AWS recommends 2."
+        },
+        "ntpServers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NTP servers."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the DHCP option set."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:EgressOnlyIgwSpec": {
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Whether to create an egress-only internet gateway when IPv6 is enabled. Defaults to true."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the egress-only internet gateway."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:ElasticacheSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "createRouteTable": {
+          "type": "boolean",
+          "description": "Give the ElastiCache subnets their own route table. Exactly one is created, never one per availability zone."
+        },
+        "createSubnetGroup": {
+          "type": "boolean",
+          "description": "Create an ElastiCache subnet group. Defaults to true."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the ElastiCache subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the ElastiCache route table."
+        },
+        "subnetGroupName": {
+          "type": "string",
+          "description": "Name for the ElastiCache subnet group. Defaults to the VPC name."
+        },
+        "subnetGroupTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the ElastiCache subnet group."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "elasticache"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the ElastiCache subnets."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:InternetGatewaySpec": {
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Whether to create an internet gateway. Defaults to true."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the internet gateway."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:IntraSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "createMultipleRouteTables": {
+          "type": "boolean",
+          "description": "Create one route table per intra subnet instead of a single shared one."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the intra subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the intra route tables."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "intra"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the intra subnets."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:IpamSpec": {
+      "properties": {
+        "ipv4NetmaskLength": {
+          "type": "integer",
+          "description": "Size of the IPv4 allocation to request from the pool."
+        },
+        "ipv4PoolId": {
+          "type": "string",
+          "description": "IPAM pool to allocate the VPC's IPv4 CIDR from. When set, the top-level cidr is ignored."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:Ipv6Spec": {
+      "properties": {
+        "cidrBlock": {
+          "type": "string",
+          "description": "Explicit IPv6 CIDR block. Requires ipamPoolId."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Request an Amazon-provided /56 IPv6 CIDR block for the VPC."
+        },
+        "ipamPoolId": {
+          "type": "string",
+          "description": "IPAM pool to allocate the IPv6 CIDR from."
+        },
+        "netmaskLength": {
+          "type": "integer",
+          "description": "Size of the IPv6 allocation to request. Valid value: 56."
+        },
+        "networkBorderGroup": {
+          "type": "string",
+          "description": "Restricts which network border group advertises the addresses. Used with Local Zones."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:NatGatewaySpec": {
+      "properties": {
+        "createPrivateRoute": {
+          "type": "boolean",
+          "description": "Whether to create the private route table routes pointing at the NAT gateways. Defaults to true. Set false when routing is managed elsewhere. Terraform: create_private_nat_gateway_route."
+        },
+        "destinationCidrBlock": {
+          "type": "string",
+          "description": "IPv4 destination CIDR for the routes pointing at the NAT gateways. Terraform: nat_gateway_destination_cidr_block.",
+          "default": "0.0.0.0/0"
+        },
+        "eipTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the NAT Elastic IPs. Terraform: nat_eip_tags."
+        },
+        "externalIpIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Elastic IP allocation IDs to attach, one per NAT gateway, when reuseIps is true. Length must equal the NAT gateway count. Terraform: external_nat_ip_ids."
+        },
+        "externalIps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Public IPv4 addresses corresponding to externalIpIds. Used only to populate the natPublicIps output. Terraform: external_nat_ips."
+        },
+        "regional": {
+          "$ref": "#/types/components:vpc:RegionalNatGatewaySpec",
+          "description": "Regional NAT gateway configuration. Only valid when strategy is \"Regional\"."
+        },
+        "reuseIps": {
+          "type": "boolean",
+          "description": "Reuse pre-existing Elastic IPs given in externalIpIds instead of allocating new ones. Terraform: reuse_nat_ips."
+        },
+        "strategy": {
+          "type": "string",
+          "description": "NAT gateway topology. One of:\n  None      - no NAT gateways (default). Terraform: enable_nat_gateway = false.\n  Single    - one NAT gateway in the first public subnet, shared by all private\n              subnets. Cheapest, but a single-AZ failure domain and cross-AZ data\n              transfer charges. Terraform: single_nat_gateway = true.\n  OnePerAz  - one NAT gateway per availability zone. Requires at least as many\n              public subnets as AZs. Terraform: one_nat_gateway_per_az = true.\n  PerSubnet - one NAT gateway per subnet row, where the row count is the largest\n              of the private, public, database, elasticache and redshift subnet\n              counts. Terraform: enable_nat_gateway = true alone.\n  Regional  - a single AWS regional NAT gateway attached to the VPC. Requires no\n              public subnet, but does require an internet gateway. AWS expands it\n              across AZs automatically, which takes 15-60 minutes. NOT a cost\n              saving: billing is still per-AZ-hour plus data processing.\n              Unavailable in the aws-us-gov and aws-cn partitions.\nParsing is case-insensitive. Invalid values are rejected at construction time.",
+          "default": "None"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the NAT gateways. Terraform: nat_gateway_tags."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:NetworkAclRule": {
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Either \"allow\" or \"deny\"."
+        },
+        "cidrBlock": {
+          "type": "string",
+          "description": "IPv4 range the rule matches. Set this or ipv6CidrBlock."
+        },
+        "fromPort": {
+          "type": "integer",
+          "description": "Start of the port range. Ignored when protocol is -1."
+        },
+        "icmpCode": {
+          "type": "integer"
+        },
+        "icmpType": {
+          "type": "integer"
+        },
+        "ipv6CidrBlock": {
+          "type": "string",
+          "description": "IPv6 range the rule matches."
+        },
+        "protocol": {
+          "type": "string",
+          "description": "IANA protocol number, or \"-1\" for all protocols.",
+          "default": "-1"
+        },
+        "ruleNumber": {
+          "type": "integer",
+          "description": "Orders evaluation; lower numbers are evaluated first."
+        },
+        "toPort": {
+          "type": "integer",
+          "description": "End of the port range. Ignored when protocol is -1."
+        }
+      },
+      "type": "object",
+      "required": [
+        "ruleNumber",
+        "action"
+      ]
+    },
+    "components:vpc:NetworkAclSpec": {
+      "properties": {
+        "inboundRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:NetworkAclRule"
+          },
+          "description": "Inbound rules, evaluated in ascending ruleNumber order. A dedicated network ACL denies everything by default, so these rules must describe all inbound traffic the subnets need."
+        },
+        "outboundRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:NetworkAclRule"
+          },
+          "description": "Outbound rules, evaluated in ascending ruleNumber order."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the network ACL."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:OutpostSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks. All outpost subnets share a single availability zone, given by outpostAz."
+        },
+        "customerOwnedIpv4Pool": {
+          "type": "string",
+          "description": "Customer-owned IPv4 address pool (CoIP)."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "mapCustomerOwnedIpOnLaunch": {
+          "type": "boolean",
+          "description": "Auto-assign a customer-owned IP on launch."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the outpost subnets."
+        },
+        "outpostArn": {
+          "type": "string",
+          "description": "ARN of the Outpost these subnets live on."
+        },
+        "outpostAz": {
+          "type": "string",
+          "description": "The single availability zone the Outpost is anchored to. Unlike other subnet types, outpost subnets do not spread across the VPC's azs list."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "outpost"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the outpost subnets."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:PrivateSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet. May be shorter than cidrs; subnets past the end of this list fall back to the generated name."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the private subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the private route tables."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "private"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the private subnets."
+        },
+        "tagsPerAz": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "description": "Additional tags applied only to subnets in the keyed availability zone."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:PublicSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "createMultipleRouteTables": {
+          "type": "boolean",
+          "description": "Create one route table per public subnet instead of a single shared one."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "mapPublicIpOnLaunch": {
+          "type": "boolean",
+          "description": "Auto-assign a public IPv4 address on launch."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet. May be shorter than cidrs; subnets past the end of this list fall back to the generated name."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the public subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the public route tables."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "public"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the public subnets."
+        },
+        "tagsPerAz": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "description": "Additional tags applied only to subnets in the keyed availability zone."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:RedshiftSubnetSpec": {
+      "properties": {
+        "assignIpv6AddressOnCreation": {
+          "type": "boolean",
+          "description": "Give instances an IPv6 address automatically."
+        },
+        "cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Subnet CIDR blocks, one per availability zone."
+        },
+        "createRouteTable": {
+          "type": "boolean",
+          "description": "Give the Redshift subnets their own route table. Exactly one is created, never one per availability zone."
+        },
+        "createSubnetGroup": {
+          "type": "boolean",
+          "description": "Create a Redshift subnet group. Defaults to true."
+        },
+        "enableDns64": {
+          "type": "boolean",
+          "description": "Synthesise AAAA records for IPv4-only destinations. Defaults to true when IPv6 is enabled."
+        },
+        "enablePublic": {
+          "type": "boolean",
+          "description": "Associate the Redshift subnets with the public route tables instead of the private ones."
+        },
+        "ipv6Native": {
+          "type": "boolean",
+          "description": "Make these IPv6-only subnets, with no IPv4 CIDR."
+        },
+        "ipv6Prefixes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "/64 indices carved out of the VPC's /56, one per subnet."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overrides the generated Name tag per subnet."
+        },
+        "networkAcl": {
+          "$ref": "#/types/components:vpc:NetworkAclSpec",
+          "description": "Dedicated network ACL for the Redshift subnets."
+        },
+        "routeTableTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the Redshift route table."
+        },
+        "subnetGroupName": {
+          "type": "string",
+          "description": "Name for the Redshift subnet group. Defaults to the VPC name."
+        },
+        "subnetGroupTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the Redshift subnet group."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Inserted into the generated Name tag: \u003cvpcName\u003e-\u003csuffix\u003e-\u003caz\u003e.",
+          "default": "redshift"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the Redshift subnets."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:RegionalNatGatewayAzAddress": {
+      "properties": {
+        "allocationIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Elastic IP allocation IDs to use in this zone. Maximum 32."
+        },
+        "availabilityZone": {
+          "type": "string",
+          "description": "Zone name, e.g. \"eu-west-1a\". Exactly one of availabilityZone or availabilityZoneId must be set."
+        },
+        "availabilityZoneId": {
+          "type": "string",
+          "description": "Zone ID, e.g. \"euw1-az1\". Stable across accounts, unlike zone names. Exactly one of availabilityZone or availabilityZoneId must be set."
+        }
+      },
+      "type": "object",
+      "required": [
+        "allocationIds"
+      ]
+    },
+    "components:vpc:RegionalNatGatewaySpec": {
+      "properties": {
+        "availabilityZoneAddresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/components:vpc:RegionalNatGatewayAzAddress"
+          },
+          "description": "Pin existing Elastic IP allocation IDs to specific availability zones. Setting this selects MANUAL mode and permanently disables AWS automatic AZ expansion for this gateway. Leave empty for automatic mode, in which AWS allocates and associates Elastic IPs itself."
+        },
+        "connectivityType": {
+          "type": "string",
+          "description": "Must be \"public\". AWS regional NAT gateways do not support private NAT.",
+          "default": "public"
+        },
+        "eipsPerAvailabilityZone": {
+          "type": "integer",
+          "description": "Elastic IPs to allocate per zone in managedAvailabilityZones. Maximum 32. Each Elastic IP provides roughly 55,000 concurrent connections to a single destination.",
+          "default": 1
+        },
+        "managedAvailabilityZones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Availability zones in which this component should allocate Elastic IPs for the regional NAT gateway. Also selects manual mode. Mutually exclusive with availabilityZoneAddresses."
+        }
+      },
+      "type": "object"
+    },
+    "components:vpc:VpnGatewaySpec": {
+      "properties": {
+        "amazonSideAsn": {
+          "type": "string",
+          "description": "ASN for the Amazon side of the BGP session.",
+          "default": "64512"
+        },
+        "availabilityZone": {
+          "type": "string",
+          "description": "Availability zone to pin the gateway to."
+        },
+        "create": {
+          "type": "boolean",
+          "description": "Create a new virtual private gateway."
+        },
+        "existingId": {
+          "type": "string",
+          "description": "Attach an existing virtual private gateway instead of creating one."
+        },
+        "propagateToIntraRouteTables": {
+          "type": "boolean",
+          "description": "Propagate routes into the intra route tables."
+        },
+        "propagateToPrivateRouteTables": {
+          "type": "boolean",
+          "description": "Propagate routes into the private route tables."
+        },
+        "propagateToPublicRouteTables": {
+          "type": "boolean",
+          "description": "Propagate routes into the public route tables."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Additional tags for the virtual private gateway."
+        }
+      },
+      "type": "object"
+    }
+  },
+  "resources": {
+    "components:aws:Vpc": {
+      "properties": {
+        "azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "customerGatewayIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "databaseRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "databaseSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "databaseSubnetGroupName": {
+          "type": "string"
+        },
+        "databaseSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "defaultSecurityGroupId": {
+          "type": "string"
+        },
+        "egressOnlyInternetGatewayId": {
+          "type": "string"
+        },
+        "elasticacheRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "elasticacheSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "elasticacheSubnetGroupName": {
+          "type": "string"
+        },
+        "elasticacheSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "internetGatewayArn": {
+          "type": "string"
+        },
+        "internetGatewayId": {
+          "type": "string"
+        },
+        "intraRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "intraSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "intraSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "ipv6CidrBlock": {
+          "type": "string"
+        },
+        "mainRouteTableId": {
+          "type": "string"
+        },
+        "natAllocationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "natGatewayIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          },
+          "description": "One entry per NAT gateway. Exactly one entry under the Regional strategy."
+        },
+        "natGatewayInterfaceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "natGatewayStrategy": {
+          "type": "string"
+        },
+        "natPublicIps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          },
+          "description": "Public IPv4 addresses that egress traffic appears to originate from. WARNING: with the Regional strategy in automatic mode this list grows over time as AWS expands the gateway into new availability zones (15-60 minutes). Do not use it to populate partner IP allowlists or security group rules unless you are in manual mode."
+        },
+        "outpostSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "outpostSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "privateRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "privateSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "privateSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "publicRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "publicSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "publicSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "redshiftRouteTableIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "redshiftSubnetArns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "redshiftSubnetGroupName": {
+          "type": "string"
+        },
+        "redshiftSubnetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          }
+        },
+        "regionalNatGatewayRouteTableId": {
+          "type": "string",
+          "description": "The AWS-managed route table created for a regional NAT gateway, pre-configured with a default route to the internet gateway. Add routes to it for hybrid egress. Empty for all other strategies."
+        },
+        "vpcArn": {
+          "type": "string"
+        },
+        "vpcCidrBlock": {
+          "type": "string"
+        },
+        "vpcId": {
+          "type": "string"
+        },
+        "vpnGatewayId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "vpcId",
+        "vpcArn",
+        "vpcCidrBlock",
+        "defaultSecurityGroupId",
+        "mainRouteTableId",
+        "internetGatewayId",
+        "internetGatewayArn",
+        "publicSubnetIds",
+        "publicSubnetArns",
+        "publicRouteTableIds",
+        "privateSubnetIds",
+        "privateSubnetArns",
+        "privateRouteTableIds",
+        "databaseSubnetIds",
+        "databaseSubnetArns",
+        "databaseSubnetGroupName",
+        "redshiftSubnetIds",
+        "redshiftSubnetArns",
+        "redshiftSubnetGroupName",
+        "elasticacheSubnetIds",
+        "elasticacheSubnetArns",
+        "elasticacheSubnetGroupName",
+        "intraSubnetIds",
+        "intraSubnetArns",
+        "intraRouteTableIds",
+        "outpostSubnetIds",
+        "outpostSubnetArns",
+        "databaseRouteTableIds",
+        "redshiftRouteTableIds",
+        "elasticacheRouteTableIds",
+        "natGatewayIds",
+        "natAllocationIds",
+        "natPublicIps",
+        "natGatewayInterfaceIds",
+        "regionalNatGatewayRouteTableId",
+        "natGatewayStrategy",
+        "ipv6CidrBlock",
+        "egressOnlyInternetGatewayId",
+        "vpnGatewayId",
+        "customerGatewayIds",
+        "azs"
+      ],
+      "inputProperties": {
+        "azs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          },
+          "description": "Availability zones to spread subnets across. Each entry may be a zone name (\"eu-west-1a\") or a zone ID (\"euw1-az1\"); the two are distinguished automatically using the same heuristic as the upstream Terraform module."
+        },
+        "cidr": {
+          "type": "string",
+          "plain": true,
+          "description": "The VPC's primary IPv4 CIDR block. Ignored when ipam is set.",
+          "default": "10.0.0.0/16"
+        },
+        "customerGateways": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/types/components:vpc:CustomerGatewaySpec"
+          },
+          "description": "Customer gateways, keyed by an arbitrary identifier."
+        },
+        "database": {
+          "$ref": "#/types/components:vpc:DatabaseSubnetSpec",
+          "description": "Database subnet configuration, for RDS and similar."
+        },
+        "defaults": {
+          "$ref": "#/types/components:vpc:DefaultResourcesSpec",
+          "description": "Adopt and reconfigure the VPC's default security group, network ACL and route table."
+        },
+        "dhcpOptions": {
+          "$ref": "#/types/components:vpc:DhcpOptionsSpec",
+          "description": "DHCP option set for the VPC."
+        },
+        "egressOnlyInternetGateway": {
+          "$ref": "#/types/components:vpc:EgressOnlyIgwSpec",
+          "description": "Egress-only internet gateway configuration, for IPv6."
+        },
+        "elasticache": {
+          "$ref": "#/types/components:vpc:ElasticacheSubnetSpec",
+          "description": "ElastiCache subnet configuration."
+        },
+        "enableDnsHostnames": {
+          "type": "boolean",
+          "plain": true,
+          "description": "Whether instances receive public DNS hostnames. Defaults to true."
+        },
+        "enableDnsSupport": {
+          "type": "boolean",
+          "plain": true,
+          "description": "Whether the Amazon-provided DNS server is enabled. Defaults to true."
+        },
+        "enableNetworkAddressUsageMetrics": {
+          "type": "boolean",
+          "plain": true,
+          "description": "Whether Network Address Usage metrics are enabled."
+        },
+        "instanceTenancy": {
+          "type": "string",
+          "plain": true,
+          "description": "Tenancy of instances launched into the VPC.",
+          "default": "default"
+        },
+        "internetGateway": {
+          "$ref": "#/types/components:vpc:InternetGatewaySpec",
+          "description": "Internet gateway configuration."
+        },
+        "intra": {
+          "$ref": "#/types/components:vpc:IntraSubnetSpec",
+          "description": "Intra subnet configuration. Intra subnets are fully isolated and never receive a NAT route; the canonical use case is Lambda-in-VPC."
+        },
+        "ipam": {
+          "$ref": "#/types/components:vpc:IpamSpec",
+          "description": "Derive the VPC CIDR from an IPAM pool instead of specifying it directly."
+        },
+        "ipv6": {
+          "$ref": "#/types/components:vpc:Ipv6Spec",
+          "description": "IPv6 configuration."
+        },
+        "name": {
+          "type": "string",
+          "plain": true,
+          "description": "Name used to derive the Name tag on every resource in the VPC."
+        },
+        "natGateway": {
+          "$ref": "#/types/components:vpc:NatGatewaySpec",
+          "description": "NAT gateway configuration. Omit to create no NAT gateways."
+        },
+        "outpost": {
+          "$ref": "#/types/components:vpc:OutpostSubnetSpec",
+          "description": "Outpost subnet configuration."
+        },
+        "private": {
+          "$ref": "#/types/components:vpc:PrivateSubnetSpec",
+          "description": "Private subnet configuration. Omit to create no private subnets."
+        },
+        "public": {
+          "$ref": "#/types/components:vpc:PublicSubnetSpec",
+          "description": "Public subnet configuration. Omit to create no public subnets."
+        },
+        "redshift": {
+          "$ref": "#/types/components:vpc:RedshiftSubnetSpec",
+          "description": "Redshift subnet configuration."
+        },
+        "secondaryCidrBlocks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "plain": true
+          },
+          "description": "Additional IPv4 CIDR blocks to associate with the VPC."
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "plain": true
+          },
+          "description": "Tags applied to every resource. A \"Name\" key here overrides the generated Name tag, matching the upstream Terraform module's merge ordering."
+        },
+        "vpnGateway": {
+          "$ref": "#/types/components:vpc:VpnGatewaySpec",
+          "description": "Virtual private gateway configuration."
+        }
+      },
+      "requiredInputs": [
+        "name"
+      ],
+      "isComponent": true
+    }
+  }
+}

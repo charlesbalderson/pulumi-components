@@ -13,7 +13,7 @@ packages:
 resources:
   # A conventional three-AZ VPC with one NAT gateway per zone.
   zonal:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: integration-zonal
       cidr: 10.0.0.0/16
@@ -31,7 +31,7 @@ resources:
   # A regional NAT gateway with NO public subnets — the capability the upstream Terraform
   # module does not have.
   regional:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: integration-regional
       cidr: 10.1.0.0/16
@@ -43,7 +43,7 @@ resources:
 
   # A private-only VPC with no egress, confirming NAT stays off by default.
   isolated:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: integration-isolated
       cidr: 10.2.0.0/16
@@ -53,7 +53,7 @@ resources:
 
   # The wider surface: every subnet family, IPv6, ACLs, default-resource adoption, VPN.
   full:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: integration-full
       cidr: 10.3.0.0/16

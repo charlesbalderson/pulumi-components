@@ -53,6 +53,7 @@ type NatGatewaySpec struct {
 	Regional *RegionalNatGatewaySpec `pulumi:"regional,optional"`
 }
 
+// Annotate describes the NAT gateway inputs and their defaults.
 func (s *NatGatewaySpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Strategy, "NAT gateway topology. One of:\n"+
 		"  None      - no NAT gateways (default). Terraform: enable_nat_gateway = false.\n"+
@@ -141,6 +142,7 @@ type RegionalNatGatewaySpec struct {
 	EipsPerAvailabilityZone int `pulumi:"eipsPerAvailabilityZone,optional"`
 }
 
+// Annotate describes the regional NAT gateway inputs and their defaults.
 func (s *RegionalNatGatewaySpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.ConnectivityType, "Must be \"public\". AWS regional NAT gateways do not "+
 		"support private NAT.")
@@ -181,6 +183,7 @@ type RegionalNatGatewayAzAddress struct {
 	AllocationIds []string `pulumi:"allocationIds"`
 }
 
+// Annotate describes a regional NAT gateway availability-zone address.
 func (s *RegionalNatGatewayAzAddress) Annotate(a infer.Annotator) {
 	a.Describe(&s.AvailabilityZone, "Zone name, e.g. \"eu-west-1a\". Exactly one of "+
 		"availabilityZone or availabilityZoneId must be set.")

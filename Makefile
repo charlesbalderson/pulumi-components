@@ -1,4 +1,8 @@
-.PHONY: help build test unit-test integration-test lint fmt schema gen-sdk clean
+.PHONY: help build plugin test unit-test integration-test lint fmt generate generate-schema generate-go-sdk schema-check sdk-check gen-sdk clean
+
+PLUGIN_NAME = pulumi-resource-components
+GO_SDK_DIR = sdk/go/components
+GO_SDK_MODULE = github.com/charlesbalderson/pulumi-components/sdk/go/components
 
 # The integration stack previews against the real AWS provider, which requires
 # credentials to initialise even for a preview. These stubs keep the check
@@ -11,6 +15,10 @@ help: ## Show this help
 
 build: ## Compile the plugin
 	go build ./...
+
+plugin: ## Build the executable plugin into ./bin
+	mkdir -p bin
+	go build -o bin/$(PLUGIN_NAME) .
 
 unit-test: ## Run unit and graph-shape tests
 	go test ./... -race
@@ -33,12 +41,34 @@ lint: ## Run golangci-lint
 fmt: ## Format the code
 	go fmt ./...
 
-schema: ## Print the generated Pulumi schema
-	pulumi package get-schema .
+generate: generate-schema generate-go-sdk ## Regenerate committed package artifacts
+
+generate-schema: ## Regenerate schema.json
+	@schema_tmp=$$(mktemp); \
+	trap 'rm -f "$$schema_tmp"' EXIT; \
+	pulumi package get-schema . > "$$schema_tmp"; \
+	mv "$$schema_tmp" schema.json
+
+generate-go-sdk: generate-schema ## Regenerate the committed Go SDK
+	rm -rf sdk/go
+	pulumi package gen-sdk schema.json --language go --out sdk
+	cd $(GO_SDK_DIR) && go mod init $(GO_SDK_MODULE) && go mod edit -go=1.25.11 && go mod tidy
+
+schema-check: ## Verify schema.json matches the provider
+	@schema_tmp=$$(mktemp); \
+	trap 'rm -f "$$schema_tmp"' EXIT; \
+	pulumi package get-schema . > "$$schema_tmp"; \
+	diff -u schema.json "$$schema_tmp"
+
+sdk-check: ## Verify the committed Go SDK matches schema.json
+	@sdk_tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$sdk_tmp"' EXIT; \
+	pulumi package gen-sdk schema.json --language go --out "$$sdk_tmp"; \
+	diff -ru --exclude=go.mod --exclude=go.sum $(GO_SDK_DIR) "$$sdk_tmp/go/components"
 
 gen-sdk: ## Generate SDKs for every supported language into ./sdk
-	pulumi package gen-sdk . --language all --out sdk
+	pulumi package gen-sdk schema.json --language all --out sdk
 
 clean: ## Remove build and test artefacts
-	rm -rf sdk sdks tests/integration/sdks coverage.out coverage.html
+	rm -rf bin sdks tests/integration/sdks coverage.out coverage.html
 	go clean -testcache

@@ -21,6 +21,8 @@ linters:
           # The generated SDKs surface these doc comments to consumers in every language,
           # so exported symbols must be documented.
           severity: warning
+          arguments:
+            - disable-stuttering-check
         - name: error-strings
         - name: context-as-argument
         - name: indent-error-flow
