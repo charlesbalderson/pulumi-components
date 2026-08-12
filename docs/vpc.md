@@ -1,4 +1,4 @@
-# `components:vpc:Vpc`
+# `components:aws:Vpc`
 
 An AWS VPC with its subnets, route tables and gateways. Modelled on
 [`terraform-aws-modules/terraform-aws-vpc`][tf-vpc], with support for **AWS regional NAT
@@ -11,7 +11,7 @@ gateways**, which that module does not have.
 ```yaml
 resources:
   network:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: my-vpc
       cidr: 10.0.0.0/16
@@ -194,33 +194,10 @@ for the ones people reach for most:
 | `customer_gateways` | `customerGateways` |
 | `<type>_dedicated_network_acl` + rules | `<type>.networkAcl` |
 
-### Deliberate differences
-
-This is a Pulumi-first component with a matching feature set, not a byte-compatible port,
-so upstream behaviour that is simply wrong has been fixed rather than reproduced.
-
-**`one_nat_gateway_per_az` with too few public subnets is an error here.** Upstream
-silently creates *zero* public subnets in that case, which is a well-known footgun. This
-component reports it at plan time instead.
-
-**Name tags are unique within each resource type.** Upstream derives them with
-`element(var.azs, count.index)`, which wraps, so with more NAT gateways or subnets than
-zones distinct resources end up sharing a Name tag — ambiguous in the console and in
-tag-based cost allocation. Here an occurrence number disambiguates them.
-
-**Regional NAT keeps per-AZ private route tables.** One gateway, but the route table
-topology is unchanged from `PerSubnet`. Collapsing to a single table would be a one-way
-door: it would destroy every per-AZ table and anything attached to them — gateway VPC
-endpoint associations, per-AZ Transit Gateway and peering routes, routes managed in other
-stacks — on a change the user thinks is only about NAT.
-
-**`putin_khuylo` is not carried over.** Not instantiating the component achieves the same
-thing as `create_vpc = false`.
-
 ## Reference
 
 Full input and output listings are in the generated SDK for your language, and in
-`pulumi package get-schema github.com/charlierm/pulumi-components`.
+`pulumi package get-schema github.com/charlesbalderson/pulumi-components`.
 
 Outputs worth knowing about:
 

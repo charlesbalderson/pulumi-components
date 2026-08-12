@@ -4,7 +4,7 @@ Each example is a self-contained Pulumi YAML program. Point it at a released ver
 
 ```yaml
 packages:
-  components: github.com/charlierm/pulumi-components@v0.1.0
+  components: github.com/charlesbalderson/pulumi-components@v0.1.0
 ```
 
 or at a local checkout while developing:

@@ -103,7 +103,9 @@ type Vpc struct {
 	Azs pulumi.StringArrayOutput `pulumi:"azs"`
 }
 
+// Annotate sets the component token and describes its notable outputs.
 func (v *Vpc) Annotate(a infer.Annotator) {
+	a.SetToken("aws", "Vpc")
 	a.Describe(&v.NatPublicIps, "Public IPv4 addresses that egress traffic appears to originate "+
 		"from. WARNING: with the Regional strategy in automatic mode this list grows over time as "+
 		"AWS expands the gateway into new availability zones (15-60 minutes). Do not use it to "+
@@ -115,11 +117,10 @@ func (v *Vpc) Annotate(a infer.Annotator) {
 		"Regional strategy.")
 }
 
-// TypeToken is the component's Pulumi type token. infer derives the same value from the
-// package name and Go package path; it is declared here so the component also works when
-// constructed directly as a Go library, or under pulumi.WithMocks in tests, where
-// infer's context value is absent.
-const TypeToken = "components:vpc:Vpc"
+// TypeToken is the component's Pulumi type token. It is declared here so the component
+// also works when constructed directly as a Go library, or under pulumi.WithMocks in
+// tests, where infer's context value is absent.
+const TypeToken = "components:aws:Vpc"
 
 // typeToken prefers the token infer put on the context, falling back to the constant.
 func typeToken(ctx *pulumi.Context) string {

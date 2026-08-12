@@ -1,0 +1,6 @@
+{
+  "resource": true,
+  "name": "components",
+  "version": "0.1.0",
+  "server": "github://api.github.com/charlesbalderson/pulumi-components"
+}

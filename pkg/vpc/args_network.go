@@ -17,6 +17,7 @@ type NetworkAclSpec struct {
 	Tags map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the network ACL inputs and their defaults.
 func (s *NetworkAclSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.InboundRules, "Inbound rules, evaluated in ascending ruleNumber order. A "+
 		"dedicated network ACL denies everything by default, so these rules must describe all "+
@@ -49,6 +50,7 @@ type NetworkAclRule struct {
 	IcmpType int `pulumi:"icmpType,optional"`
 }
 
+// Annotate describes the network ACL rule inputs and their defaults.
 func (r *NetworkAclRule) Annotate(a infer.Annotator) {
 	a.Describe(&r.RuleNumber, "Orders evaluation; lower numbers are evaluated first.")
 	a.Describe(&r.Action, `Either "allow" or "deny".`)
@@ -69,6 +71,7 @@ type IpamSpec struct {
 	Ipv4NetmaskLength int `pulumi:"ipv4NetmaskLength,optional"`
 }
 
+// Annotate describes the IPAM inputs and their defaults.
 func (s *IpamSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Ipv4PoolId, "IPAM pool to allocate the VPC's IPv4 CIDR from. When set, the "+
 		"top-level cidr is ignored.")
@@ -91,6 +94,7 @@ type Ipv6Spec struct {
 	NetworkBorderGroup string `pulumi:"networkBorderGroup,optional"`
 }
 
+// Annotate describes the IPv6 inputs and their defaults.
 func (s *Ipv6Spec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Enabled, "Request an Amazon-provided /56 IPv6 CIDR block for the VPC.")
 	a.Describe(&s.CidrBlock, "Explicit IPv6 CIDR block. Requires ipamPoolId.")
@@ -117,6 +121,7 @@ type DhcpOptionsSpec struct {
 	Ipv6AddressPreferredLeaseTime int `pulumi:"ipv6AddressPreferredLeaseTime,optional"`
 }
 
+// Annotate describes the DHCP options inputs and their defaults.
 func (s *DhcpOptionsSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.DomainName, "Suffix domain name to use by default when resolving non-FQDNs.")
 	a.Describe(&s.DomainNameServers, "DNS servers. Defaults to AmazonProvidedDNS.")
@@ -150,6 +155,7 @@ type VpnGatewaySpec struct {
 	Tags map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the VPN gateway inputs and their defaults.
 func (s *VpnGatewaySpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Create, "Create a new virtual private gateway.")
 	a.Describe(&s.ExistingId, "Attach an existing virtual private gateway instead of creating one.")
@@ -178,6 +184,7 @@ type CustomerGatewaySpec struct {
 	Tags       map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the customer gateway inputs and their defaults.
 func (s *CustomerGatewaySpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.IpAddress, "Internet-routable address of the customer gateway's outside interface.")
 	a.Describe(&s.BgpAsn, "The gateway's ASN.")
@@ -199,6 +206,7 @@ type DefaultResourcesSpec struct {
 	RouteTable    *DefaultRouteTableSpec    `pulumi:"routeTable,optional"`
 }
 
+// Annotate describes the default VPC resource inputs and their defaults.
 func (s *DefaultResourcesSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.SecurityGroup, "Adopt the VPC's default security group. Adopting it with no "+
 		"rules revokes its permissive defaults, which is usually what you want.")
@@ -221,6 +229,7 @@ type DefaultSecurityGroupSpec struct {
 	Tags    map[string]string          `pulumi:"tags,optional"`
 }
 
+// Annotate describes the default security group inputs and their defaults.
 func (s *DefaultSecurityGroupSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Manage, "Adopt the VPC's default security group so it can be reconfigured.")
 	a.Describe(&s.Name, "Name tag for the default security group.")
@@ -250,6 +259,7 @@ type DefaultNetworkAclSpec struct {
 	Tags          map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the default network ACL inputs and their defaults.
 func (s *DefaultNetworkAclSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Manage, "Adopt the VPC's default network ACL so it can be reconfigured.")
 	a.Describe(&s.Name, "Name tag for the default network ACL.")
@@ -267,6 +277,7 @@ type DefaultRouteTableSpec struct {
 	Tags            map[string]string  `pulumi:"tags,optional"`
 }
 
+// Annotate describes the default route table inputs and their defaults.
 func (s *DefaultRouteTableSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Manage, "Adopt the VPC's default (main) route table so it can be reconfigured.")
 	a.Describe(&s.Name, "Name tag for the default route table.")

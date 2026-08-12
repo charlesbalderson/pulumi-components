@@ -1,27 +1,29 @@
 # pulumi-components
 
-A collection of reusable Pulumi components, distributed as a **source-based plugin package**
-so they can be consumed from TypeScript, Python, Go, .NET, Java and YAML.
+A collection of reusable Pulumi components for AWS, distributed as a multi-language Pulumi
+package for TypeScript, Python, Go, .NET, Java and YAML.
 
 | Component | Type token | Status |
 |---|---|---|
-| [VPC](docs/vpc.md) | `components:vpc:Vpc` | In development |
+| [VPC](docs/vpc.md) | `components:aws:Vpc` | In development |
 
 ## Install
 
+Released SDKs are published to each language's package registry. YAML programs and local
+development can also generate an SDK directly from a tagged source checkout:
+
 ```bash
-pulumi package add github.com/charlierm/pulumi-components@v0.1.0
+pulumi package add github.com/charlesbalderson/pulumi-components@v0.1.0
 ```
 
-Pulumi clones this repository, builds it, reads its schema, and generates an SDK in your
-program's own language. Nothing is published to npm, PyPI or the Pulumi Registry.
+The released SDKs download a pre-built plugin for the current operating system and
+architecture from GitHub Releases.
 
 ### Prerequisites
 
 - **Pulumi >= 3.200.0**
-- **Go >= 1.25.11** on the machine running `pulumi up`. Source-based plugins are compiled
-  on the consumer's machine, and `pulumi-go-provider` v1.5.0 and `pulumi/sdk/v3` v3.256.0
-  both declare this floor in their own `go.mod`.
+- **Go >= 1.25.11** only when developing the package or consuming it directly from source.
+  Consumers of a released SDK use a pre-built plugin and do not need Go.
 
 ## Versioning
 
@@ -39,11 +41,11 @@ breaking change for its consumers, since the install URL changes.
 
 ```yaml
 packages:
-  components: github.com/charlierm/pulumi-components@v0.1.0
+  components: github.com/charlesbalderson/pulumi-components@v0.1.0
 
 resources:
   network:
-    type: components:vpc:Vpc
+    type: components:aws:Vpc
     properties:
       name: my-vpc
       cidr: 10.0.0.0/16
@@ -76,7 +78,8 @@ private egress from a VPC with no public subnets at all:
 make build             # compile the plugin
 make unit-test         # unit and graph-shape tests
 make integration-test  # preview a real consumer program through `pulumi package add`
-make schema            # print the generated Pulumi schema
+make schema-check      # verify the committed Pulumi schema is current
+make generate          # regenerate schema.json and the Go SDK
 ```
 
 Design decisions and the constraints they came from are recorded in
@@ -84,3 +87,6 @@ Design decisions and the constraints they came from are recorded in
 Go struct embedding** — infer emits embedded fields into the schema but never unmarshals
 them back, losing their values silently. `TestArgsTypesDoNotUseEmbedding` guards against
 reintroducing it.
+
+See [docs/releasing.md](docs/releasing.md) for release credentials, versioning, and the
+public Pulumi Registry submission process.

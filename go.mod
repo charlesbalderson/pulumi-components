@@ -1,4 +1,4 @@
-module github.com/charlierm/pulumi-components
+module github.com/charlesbalderson/pulumi-components
 
 go 1.25.11
 

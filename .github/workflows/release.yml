@@ -3,8 +3,6 @@ name: release
 on:
   push:
     tags:
-      # Pulumi resolves source-based packages by semver git tag, so only vX.Y.Z tags are
-      # meaningful. Branches and non-semver tags cannot be installed.
       - "v*.*.*"
 
 permissions:
@@ -12,43 +10,327 @@ permissions:
 
 jobs:
   verify:
-    name: verify the tag builds
+    name: verify release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
 
+      - uses: pulumi/actions@v7
+        with:
+          pulumi-version-file: .pulumi.version
+
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.12.2
+
       - run: go build ./...
+      - run: go vet ./...
       - run: go test ./... -race
+      - run: make schema-check sdk-check
 
-      - uses: pulumi/actions@v6
-
-      # The schema is the package's public contract. If it cannot be generated, consumers
-      # cannot install this tag at all, so fail the release rather than publish it.
-      - name: generate the schema
-        run: pulumi package get-schema . > schema.json
-
-      - name: check the version matches the tag
+      - name: check formatting
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          schema_version=$(python3 -c "import json;print(json.load(open('schema.json'))['version'])")
-          if [ "$tag" != "$schema_version" ]; then
-            echo "tag $GITHUB_REF_NAME does not match the schema version $schema_version"
-            echo "update the 'version' variable in main.go before tagging"
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "these files need gofmt:"
+            echo "$unformatted"
             exit 1
           fi
 
-      - name: create the release
+      - name: check version matches tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          jq -e --arg version "$version" '.version == $version' schema.json
+
+      - name: preview integration program
+        run: make integration-test
+        env:
+          PULUMI_CONFIG_PASSPHRASE: integration
+          PULUMI_BACKEND_URL: file://~
+
+  plugin:
+    name: plugin ${{ matrix.os }}-${{ matrix.arch }}
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, darwin, windows]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: build archive
+        env:
+          TARGET_OS: ${{ matrix.os }}
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          binary="pulumi-resource-components"
+          if [ "$TARGET_OS" = windows ]; then
+            binary="${binary}.exe"
+          fi
+          archive="pulumi-resource-components-v${version}-${TARGET_OS}-${TARGET_ARCH}.tar.gz"
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" \
+            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "dist/${binary}" .
+          tar -czf "dist/${archive}" -C dist "$binary"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  sdk:
+    name: build ${{ matrix.language }} SDK
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [nodejs, python, dotnet, java]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pulumi/actions@v7
+        with:
+          pulumi-version-file: .pulumi.version
+
+      - if: matrix.language == 'nodejs'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - if: matrix.language == 'python'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - if: matrix.language == 'dotnet'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "8.0.x"
+
+      - if: matrix.language == 'java'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - if: matrix.language == 'java'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: generate SDK
+        run: pulumi package gen-sdk schema.json --language "${{ matrix.language }}" --out "$RUNNER_TEMP/sdk"
+
+      - if: matrix.language == 'nodejs'
+        name: build Node.js SDK
+        run: |
+          npm install
+          npm run build
+          cp package.json README.md "$GITHUB_WORKSPACE/LICENSE" bin/
+          rm -rf node_modules
+        working-directory: ${{ runner.temp }}/sdk/nodejs
+
+      - if: matrix.language == 'python'
+        name: build Python SDK
+        run: |
+          cp "$GITHUB_WORKSPACE/README.md" "$GITHUB_WORKSPACE/LICENSE" .
+          sed -i '/^  \[project\.license\]$/,+1c\  license = "Apache-2.0"' pyproject.toml
+          python -m pip install build
+          python -m build
+        working-directory: ${{ runner.temp }}/sdk/python
+
+      - if: matrix.language == 'dotnet'
+        name: build .NET SDK
+        run: dotnet pack --configuration Release
+        working-directory: ${{ runner.temp }}/sdk/dotnet
+
+      - if: matrix.language == 'java'
+        name: build Java SDK
+        run: |
+          sed -i 's/-Xmx16g/-Xmx2g/' build.gradle
+          gradle build --no-daemon
+        working-directory: ${{ runner.temp }}/sdk/java
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdk-${{ matrix.language }}
+          path: ${{ runner.temp }}/sdk/${{ matrix.language }}
+          include-hidden-files: true
+          if-no-files-found: error
+
+  github-release:
+    name: publish plugin
+    needs: plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: plugin-*
+          path: dist
+          merge-multiple: true
+
+      - name: create checksums
+        run: sha256sum dist/*.tar.gz > checksums.txt
+
+      - name: create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes \
-            schema.json
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz schema.json checksums.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes \
+              dist/*.tar.gz schema.json checksums.txt
+          fi
+
+  go-sdk:
+    name: publish Go SDK
+    needs: github-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: tag Go module
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sdk_tag="sdk/go/components/v${version}"
+          existing=$(git rev-list -n 1 "$sdk_tag" 2>/dev/null || true)
+          if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
+            echo "$sdk_tag already points to $existing, expected $GITHUB_SHA"
+            exit 1
+          fi
+          if [ -z "$existing" ]; then
+            git tag "$sdk_tag" "$GITHUB_SHA"
+            git push origin "$sdk_tag"
+          fi
+
+  publish-sdks:
+    name: publish language SDKs
+    needs: [github-release, sdk]
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: check publishing credentials
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          NUGET_PUBLISH_KEY: ${{ secrets.NUGET_PUBLISH_KEY }}
+          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          MAVEN_SIGNING_PASSWORD: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
+        run: |
+          for credential in NPM_TOKEN PYPI_TOKEN NUGET_PUBLISH_KEY MAVEN_USERNAME MAVEN_PASSWORD MAVEN_SIGNING_KEY MAVEN_SIGNING_PASSWORD; do
+            if [ -z "${!credential}" ]; then
+              echo "missing release environment secret: $credential"
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdk-nodejs
+          path: sdk/nodejs
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdk-python
+          path: sdk/python
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdk-dotnet
+          path: sdk/dotnet
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdk-java
+          path: sdk/java
+
+      - name: publish Node.js SDK
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if npm view "@charlesbalderson/pulumi-components@${version}" version >/dev/null 2>&1; then
+            echo "Node.js SDK ${version} is already published"
+          else
+            npm publish --access public
+          fi
+        working-directory: sdk/nodejs/bin
+
+      - name: publish Python SDK
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: python -m pip install twine && python -m twine upload --skip-existing dist/*
+        working-directory: sdk/python
+
+      - name: publish .NET SDK
+        env:
+          NUGET_PUBLISH_KEY: ${{ secrets.NUGET_PUBLISH_KEY }}
+        run: |
+          find . -name '*.nupkg' ! -name '*.symbols.nupkg' -print0 | \
+            xargs -0 -n 1 dotnet nuget push --api-key "$NUGET_PUBLISH_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+        working-directory: sdk/dotnet
+
+      - name: publish Java SDK
+        env:
+          PACKAGE_VERSION: ${{ github.ref_name }}
+          PUBLISH_REPO_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          PUBLISH_REPO_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
+        run: |
+          export PACKAGE_VERSION="${PACKAGE_VERSION#v}"
+          pom_url="https://repo1.maven.org/maven2/io/github/charlesbalderson/components/${PACKAGE_VERSION}/components-${PACKAGE_VERSION}.pom"
+          if curl --fail --silent --head "$pom_url" >/dev/null; then
+            echo "Java SDK ${PACKAGE_VERSION} is already published"
+          else
+            gradle publishToSonatype closeAndReleaseSonatypeStagingRepository --no-daemon
+          fi
+        working-directory: sdk/java

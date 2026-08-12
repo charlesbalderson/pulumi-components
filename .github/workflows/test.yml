@@ -13,18 +13,23 @@ jobs:
     name: unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           # pulumi-go-provider and pulumi/sdk both declare go 1.25.11 in their go.mod,
-          # and consumers need at least this to build the plugin locally.
+          # and direct source consumers need at least this to build the plugin locally.
           go-version-file: go.mod
           cache: true
+
+      - uses: pulumi/actions@v7
+        with:
+          pulumi-version-file: .pulumi.version
 
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./... -race -coverprofile=coverage.out
+      - run: make schema-check sdk-check
 
       - name: check formatting
         run: |
@@ -39,27 +44,29 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
-      - uses: golangci/golangci-lint-action@v6
+      - uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          version: v2.12.2
 
   integration:
     name: integration preview
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
 
-      - uses: pulumi/actions@v6
+      - uses: pulumi/actions@v7
+        with:
+          pulumi-version-file: .pulumi.version
 
       # Exercises the real `pulumi package add` install path from a YAML consumer, which
       # is the only check that covers schema generation and cross-language serialisation.
@@ -70,3 +77,89 @@ jobs:
         env:
           PULUMI_CONFIG_PASSPHRASE: integration
           PULUMI_BACKEND_URL: file://~
+
+  sdk:
+    name: ${{ matrix.language }} SDK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [nodejs, python, dotnet, go, java]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pulumi/actions@v7
+        with:
+          pulumi-version-file: .pulumi.version
+
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - if: matrix.language == 'nodejs'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - if: matrix.language == 'python'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - if: matrix.language == 'dotnet'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "8.0.x"
+
+      - if: matrix.language == 'java'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - if: matrix.language == 'java'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: generate SDK
+        run: pulumi package gen-sdk schema.json --language "${{ matrix.language }}" --out "$RUNNER_TEMP/sdk"
+
+      - if: matrix.language == 'nodejs'
+        name: build Node.js SDK
+        run: |
+          npm install
+          npm run build
+          cp package.json README.md "$GITHUB_WORKSPACE/LICENSE" bin/
+          npm pack --dry-run ./bin
+        working-directory: ${{ runner.temp }}/sdk/nodejs
+
+      - if: matrix.language == 'python'
+        name: build Python SDK
+        run: |
+          cp "$GITHUB_WORKSPACE/README.md" "$GITHUB_WORKSPACE/LICENSE" .
+          sed -i '/^  \[project\.license\]$/,+1c\  license = "Apache-2.0"' pyproject.toml
+          python -m pip install build
+          python -m build
+        working-directory: ${{ runner.temp }}/sdk/python
+
+      - if: matrix.language == 'dotnet'
+        name: build .NET SDK
+        run: dotnet build --configuration Release
+        working-directory: ${{ runner.temp }}/sdk/dotnet
+
+      - if: matrix.language == 'go'
+        name: build Go SDK
+        run: |
+          go mod init github.com/charlesbalderson/pulumi-components/sdk/go/components
+          go mod edit -go=1.25.11
+          go mod tidy
+          go test ./...
+        working-directory: ${{ runner.temp }}/sdk/go/components
+
+      - if: matrix.language == 'java'
+        name: build Java SDK
+        run: |
+          sed -i 's/-Xmx16g/-Xmx2g/' build.gradle
+          gradle build --no-daemon
+        working-directory: ${{ runner.temp }}/sdk/java

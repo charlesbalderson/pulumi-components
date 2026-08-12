@@ -65,6 +65,7 @@ type VpcArgs struct {
 	Tags map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the VPC inputs and their defaults in the package schema.
 func (a *VpcArgs) Annotate(an infer.Annotator) {
 	an.Describe(&a.Name, "Name used to derive the Name tag on every resource in the VPC.")
 	an.Describe(&a.Cidr, "The VPC's primary IPv4 CIDR block. Ignored when ipam is set.")
@@ -107,6 +108,7 @@ type InternetGatewaySpec struct {
 	Tags   map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the internet gateway inputs and their defaults.
 func (s *InternetGatewaySpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Create, "Whether to create an internet gateway. Defaults to true.")
 	a.Describe(&s.Tags, "Additional tags for the internet gateway.")
@@ -130,6 +132,7 @@ type EgressOnlyIgwSpec struct {
 	Tags   map[string]string `pulumi:"tags,optional"`
 }
 
+// Annotate describes the egress-only internet gateway inputs and their defaults.
 func (s *EgressOnlyIgwSpec) Annotate(a infer.Annotator) {
 	a.Describe(&s.Create, "Whether to create an egress-only internet gateway when IPv6 is "+
 		"enabled. Defaults to true.")

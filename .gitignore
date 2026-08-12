@@ -8,6 +8,8 @@ tests/integration/Pulumi.*.yaml
 # Build output. pulumi-language-go builds the plugin into a binary named after the
 # directory; keep it out of the repo.
 /pulumi-components
+/bin/
+/dist/
 *.test
 
 # Coverage

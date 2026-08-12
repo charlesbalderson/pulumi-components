@@ -70,18 +70,19 @@ field. The trap is silent at runtime, so it must be caught at test time.
 - **Plain Go scalars become `plain: true` in the schema**, i.e. eager. Nested object properties
   do not carry `plain`, but their values are still resolved before `Construct` is called, so
   count-determining fields inside nested specs behave correctly.
-- **Type tokens** are `<packageName>:<lastGoPackageSegment>:<TypeName>`, confirmed:
-  `pkg/spike` + package name `components` produced `components:spike:Spike`. No `WithModuleMap`
-  needed for the one-Go-package-per-component layout.
+- **Type tokens** default to `<packageName>:<lastGoPackageSegment>:<TypeName>`, confirmed:
+  `pkg/spike` + package name `components` produced `components:spike:Spike`. Public components
+  set their token explicitly with `Annotator.SetToken` when the Pulumi module should differ
+  from the Go package name.
 
 ## Go version floor is 1.25.11, not 1.24
 
 `pulumi-go-provider v1.5.0` and `pulumi/pulumi/sdk/v3 v3.256.0` both declare `go 1.25.11` in
 their own `go.mod`. Setting this module to `go 1.24` fails with `updates to go.mod needed`.
 
-This matters more than usual for a source-based plugin: Pulumi compiles the plugin **on the
-consumer's machine** during `pulumi package add`, so every consumer needs a Go toolchain at
-least this new. It belongs in the README prerequisites, not just in `go.mod`.
+This matters for contributors and direct source consumers because Pulumi compiles the plugin
+on their machine during `pulumi package add`. Consumers of a released SDK download a pre-built
+plugin and do not need a Go toolchain.
 
 ## Upstream behaviour is matched on features, not on bugs
 
